@@ -1,0 +1,24 @@
+[Unit]
+Description=Kunz door sign and collaborative LED studio
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=kunz-led
+Group=kunz-led
+WorkingDirectory=/opt/kunz-led
+StateDirectory=kunz-led
+StateDirectoryMode=0750
+Environment=DATA_DIR=/var/lib/kunz-led
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/kunz-led.env
+ExecStart=/usr/bin/node /opt/kunz-led/server/index.ts
+Restart=on-failure
+RestartSec=4s
+TimeoutStopSec=10s
+NoNewPrivileges=true
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

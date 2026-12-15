@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T18:02:00+02:00",
+  "title": "Design System: Kunz LED Studio",
+  "extensions": {
+    "colorMeta": {"primary":{"role":"primary","displayName":"Kunz magenta","tonalRamp":["#260e21","#441839","#70205f","#b7319c","#ff4dd6","#ff87e4","#ffc4f3","#ffe7f9"]}},
+    "typographyMeta": {"data":{"displayName":"Data","purpose":"Timing, coordinates, identifiers"}},
+    "shadows": [{"name":"dialog","value":"0 20px 80px #0009","purpose":"Shared actions requiring confirmation"}],
+    "motion": [{"name":"playhead","value":"left .22s linear","purpose":"Interpolate quarter-second playback ticks"}],
+    "breakpoints": [{"name":"compact navigation","value":"660px"},{"name":"transport row","value":"740px"},{"name":"stacked inspector","value":"880px"}]
+  },
+  "components": [
+    {"name":"Publish","kind":"button","refersTo":"button-primary","description":"Commit a draft","html":"<button class='ds-publish'>Save clip</button>","css":".ds-publish{background:#ff4dd6;color:#150c15;font:700 13px 'Space Grotesk',sans-serif;border:none;border-radius:3px;height:34px;padding:0 12px}.ds-publish:hover{background:#ff87e4}.ds-publish:focus-visible{outline:2px solid white}.ds-publish:active{background:#ffa5eb}"},
+    {"name":"Preview","kind":"button","description":"Local actions","html":"<button class='ds-preview'>Preview</button>","css":".ds-preview{background:#0a0b0d;color:#e6e7ea;border:1px solid #353a47;border-radius:3px;height:34px;font:600 13px 'Space Grotesk',sans-serif;padding:0 12px}.ds-preview:hover{background:#181b22}.ds-preview:focus-visible{outline:2px solid #ff4dd6}.ds-preview:active{background:#341e33}"},
+    {"name":"Clip name","kind":"input","refersTo":"field","description":"Editable clip property","html":"<input class='ds-field' aria-label='Name' value='Space cat'>","css":".ds-field{background:#101217;color:#e6e7ea;border:1px solid #2a3040;padding:6px 9px;border-radius:3px;font:500 14px 'Space Grotesk',sans-serif}.ds-field:hover{border-color:#454955}.ds-field:focus-visible{outline:2px solid #ff4dd6}.ds-field:active{border-color:#ff4dd6}"},
+    {"name":"Transport","kind":"button","description":"Shared playback control","html":"<button class='ds-play' aria-label='Play'><svg width='15' height='15' viewBox='0 0 15 15'><path d='M3 1L14 7.5 3 14Z'/></svg></button>","css":".ds-play{border-radius:50%;background:#e6e7ea;border:0;display:grid;place-items:center;width:34px;height:34px}.ds-play:hover{background:#ff4dd6}.ds-play:focus-visible{outline:2px solid #ff4dd6}.ds-play:active{background:#ff87e4}"},
+    {"name":"Selected tool","kind":"button","description":"Current painting mode","html":"<button class='ds-tool' aria-label='Line'><svg width='17' height='17' viewBox='0 0 17 17'><path d='M3 8h11' stroke='currentColor'/></svg></button>","css":".ds-tool{display:grid;place-items:center;background:#341e33;color:#ff7ade;width:31px;height:31px;border:1px solid #653259;border-radius:3px}.ds-tool:hover{color:white}.ds-tool:focus-visible{outline:2px solid #ff4dd6}.ds-tool:active{border-color:#ff4dd6}"}
+  ],
+  "narrative": {
+    "northStar":"The shared broadcast desk",
+    "overview":"The interface borrows the boxed K, restrained graphite surfaces and magenta controls from kunz.im. The sign is the brightest object at the workbench. Playback and editing have separate visual identities so visitors can draw without worrying that every stroke is live.",
+    "keyCharacteristics":["A 6:1 output monitor and a square-cell drawing surface.","One horizontal strip for the program and one for a clip’s frames.","Real artwork in every thumbnail."],
+    "rules":[{"name":"The Two Cursors Rule","body":"The moving line marks playback. A stationary outline marks selection.","section":"colors"}],
+    "dos":["Do preserve the 6:1 pixel geometry across breakpoints.","Do keep private preview distinct from shared playback."],
+    "donts":["Don't render editor chrome over the drawing grid.","Don't rely on drag alone for sequence changes."]
+  }
+}

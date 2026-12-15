@@ -1,0 +1,45 @@
+{
+  "name": "kunz-led",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node --watch server/index.ts",
+    "ui": "vite",
+    "build": "vite build",
+    "start": "node server/index.ts",
+    "test": "node --test tests/*.test.ts",
+    "test:browser": "node tests/browser.mjs",
+    "format": "prettier --write src server tests shared vite.config.ts index.html",
+    "check": "svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@fastify/websocket": "^11.3.8",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/noto-sans-hebrew": "^5.3.1",
+    "@fontsource/pixelify-sans": "^5.3.1",
+    "@fontsource/silkscreen": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "@napi-rs/canvas": "^1.2.1",
+    "fastify": "^5.12.9",
+    "gifuct-js": "^2.1.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@lucide/svelte": "^1.92.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-svelte": "^4.2.0",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4"
+  }
+}

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+data/
+.env
+*.log
+.impeccable/*
+!.impeccable/design.json
+!.impeccable/surfaces/
+test-results/
