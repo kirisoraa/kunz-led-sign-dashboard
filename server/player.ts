@@ -119,6 +119,7 @@ export class Output {
   brightness: number
   busy = false
   last = ''
+  lastMirror?: boolean
   next = 0
   constructor(url?: string, brightness = 0.25) {
     if (!(brightness > 0 && brightness <= 1)) throw Error('BRIGHTNESS must be in (0,1]')
@@ -126,17 +127,18 @@ export class Output {
     this.url = url
     this.status = url ? 'Connecting' : 'Simulator'
   }
-  async send(frame: Frame, packed: string) {
+  async send(frame: Frame, packed: string, mirror = true) {
     const now = Date.now()
     if (
       !this.url ||
       this.busy ||
-      (now < this.next && (this.status === 'Offline' || this.last === packed))
+      (now < this.next &&
+        (this.status === 'Offline' || (this.last === packed && this.lastMirror === mirror)))
     )
       return
     this.busy = true
     try {
-      const res = await fetch(new URL('/update', this.url), {
+      const res = await fetch(new URL(mirror ? '/update?mirror=1' : '/update', this.url), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(wireFrame(frame, this.brightness)),
@@ -146,6 +148,7 @@ export class Output {
         throw Error('Update refused')
       this.status = 'Online'
       this.last = packed
+      this.lastMirror = mirror
       this.next = Date.now() + 5000
     } catch {
       this.status = 'Offline'

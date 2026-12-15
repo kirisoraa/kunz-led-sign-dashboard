@@ -27,7 +27,9 @@ test('hardware mapping: column major, bottom first, no leading #, brightness lim
 })
 test('driver drops frames while busy and backs off on error', async (t) => {
   let requests = 0
+  const paths: string[] = []
   const server = createServer((req, res) => {
+    paths.push(req.url!)
     requests++
     req.resume()
     res.end(JSON.stringify({ status: requests === 1 ? 'error' : 'ok' }))
@@ -49,6 +51,26 @@ test('driver drops frames while busy and backs off on error', async (t) => {
   assert.equal(out.status, 'Online')
   await out.send(blank(), 'd')
   assert.equal(requests, 2)
+  await out.send(blank(), 'd', false)
+  await out.send(blank(), 'd', true)
+  assert.deepEqual(paths, ['/update?mirror=1', '/update?mirror=1', '/update', '/update?mirror=1'])
+})
+test('mirror defaults on, persists and is independent of playlist history', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'kunz-mirror-'))
+  t.after(() => rmSync(dir, { force: true, recursive: true }))
+  const path = join(dir, 'db')
+  const store = new Store(path)
+  const initial = store.revision
+  assert.equal(store.state.mirror, true)
+  store.apply({ op: 'mirror', value: false }, initial)
+  assert.equal(store.revision, initial)
+  store.apply({ op: 'shuffle', value: true }, initial)
+  store.apply({ op: 'restore', id: initial }, store.revision)
+  assert.equal(store.state.mirror, false)
+  store.db.close()
+  const reopened = new Store(path)
+  assert.equal(reopened.state.mirror, false)
+  reopened.db.close()
 })
 test('all transition endpoints and timed ping-pong frames', () => {
   const a = blank(),

@@ -63,6 +63,7 @@ export const requestSchema = z.object({
     z.object({ op: z.literal('save'), clip: clipSchema, overwrite: z.boolean().optional() }),
     z.object({ op: z.literal('order'), order: z.array(id).max(256) }),
     z.object({ op: z.literal('shuffle'), value: z.boolean() }),
+    z.object({ op: z.literal('mirror'), value: z.boolean() }),
     z.object({ op: z.literal('delete'), id }),
     z.object({ op: z.literal('restore'), id: z.int() }),
   ]),
@@ -81,6 +82,7 @@ export class Store {
   constructor(path: string) {
     this.db = new DatabaseSync(path)
     this.db.exec(`PRAGMA journal_mode=WAL;
+      CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS versions (rev TEXT PRIMARY KEY, content TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS states (id INTEGER PRIMARY KEY, at INTEGER, label TEXT, snapshot TEXT NOT NULL)`)
     const row = this.db.prepare('SELECT * FROM states ORDER BY id DESC LIMIT 1').get()
@@ -126,6 +128,7 @@ export class Store {
     const { clips, order, shuffle } = this.show
     return {
       revision: this.revision,
+      mirror: this.db.prepare("SELECT value FROM settings WHERE key='mirror'").get()?.value !== 0,
       order,
       shuffle,
       clips: clips.map((c) => {
@@ -141,6 +144,14 @@ export class Store {
     }
   }
   apply(change: Change, revision: number) {
+    // Mounting orientation belongs to the sign, not to a playlist revision.
+    if (change.op === 'mirror') {
+      this.db
+        .prepare("INSERT OR REPLACE INTO settings(key,value) VALUES ('mirror',?)")
+        .run(Number(change.value))
+      this.state = { ...this.state, mirror: change.value }
+      return
+    }
     if (change.op !== 'save' && revision !== this.revision)
       throw new Conflict('The playlist changed. Try again.')
     let show = { ...this.show, clips: [...this.show.clips] },

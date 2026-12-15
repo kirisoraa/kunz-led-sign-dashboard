@@ -13,6 +13,7 @@
     Maximize2,
     Minimize2,
     AudioLines,
+    FlipVertical2,
   } from '@lucide/svelte'
   import { tick } from 'svelte'
   import Matrix from './Matrix.svelte'
@@ -125,6 +126,16 @@
     </span>
     <div class="grow"></div>
     <span class="micro specs">96 × 16 <b>·</b> 4 FPS</span>
+    <button
+      class="mirror"
+      class:active={state.mirror}
+      aria-pressed={state.mirror}
+      aria-label="Mirror sign"
+      title="Mirror the physical sign left to right. The preview stays unchanged."
+      on:click={() => change({ op: 'mirror', value: !state.mirror })}
+    >
+      <FlipVertical2 /> Mirror<span>sign</span>
+    </button>
     <button
       class="icon"
       title={expanded ? 'Exit full screen' : 'Expand monitor'}
@@ -263,6 +274,17 @@
   .count {
     font: 12px var(--mono);
     color: var(--dim);
+  }
+  .mirror {
+    padding: 0 8px;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  @media (max-width: 350px) {
+    .monitor .slash,
+    .monitor .clipname {
+      display: none;
+    }
   }
   .specs {
     letter-spacing: 0.04em;
@@ -484,6 +506,7 @@
       gap: 5px;
       padding: 12px 0;
     }
+    .mirror span,
     .specs {
       display: none;
     }

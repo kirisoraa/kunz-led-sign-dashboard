@@ -38,7 +38,7 @@ function broadcast(value: unknown) {
 function publish() {
   const live = player.live(output.status, app.websocketServer.clients.size)
   broadcast({ live })
-  void output.send(player.frame, live.frame)
+  void output.send(player.frame, live.frame, store.state.mirror)
 }
 app.get('/api/live', { websocket: true }, (socket) => {
   socket.send(

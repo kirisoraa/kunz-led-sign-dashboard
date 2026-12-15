@@ -70,6 +70,7 @@ export interface Show {
 export type Summary = Omit<Clip, 'frames'> & { thumb: string }
 export interface State {
   revision: number
+  mirror: boolean
   clips: Summary[]
   order: string[]
   shuffle: boolean
@@ -88,5 +89,6 @@ export type Change =
   | { op: 'order'; order: string[] }
   | { op: 'delete'; id: string }
   | { op: 'shuffle'; value: boolean }
+  | { op: 'mirror'; value: boolean }
   | { op: 'restore'; id: number }
 export type Control = 'play' | 'pause' | 'next' | 'previous' | 'jump'
