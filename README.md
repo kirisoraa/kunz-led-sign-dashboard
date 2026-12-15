@@ -50,6 +50,16 @@ Matching dimensions or LED chips alone are **not** enough. For example, [stock W
 
 Up to 256 library clips, 1–300 seconds each, 80 frames per clip, 250–10,000 ms per frame. Imports accept JPEG, PNG, WebP stills and GIFs up to 8 MiB (GIF: 16 megapixels across all frames). Images are converted in the browser. Fast GIF frames are lengthened to 250 ms. Text previews use the server’s local fonts, including a Hebrew fallback; scroll long messages so they remain legible.
 
+## Procedural effects
+
+Choose **Add clip → Effect** to try the 14 effects. The picker shows rendered thumbnails. The large preview plays locally unless you prefer reduced motion. Adjust speed and, where available, color. Nothing changes on the door until you save.
+
+**Conway’s Game of Life** runs on a wrapping 96 × 16 board. Choose Random, Gliders, Pulsars or R-pentomino. On Random, adjust the starting density or press **New seed** until you like the pattern. Newly born cells are bright and survivors shift toward blue. At 1×, the simulation advances four generations per second. Saved clips restart from the same board on every loop, even if the controller skips a frame.
+
+**Rule 30** draws each new generation along the bottom and scrolls the last 16 rows upward. The gallery below shows eight effects rendered by the same code as the sign, at 4 FPS. Aurora, Plasma, Rain, Fire, Starfield and Rainbow are also available.
+
+![Animated previews of Game of Life, Kunz bounce, Synthwave, Jellyfish, Meteor shower, Lava lamp, Oscilloscope and Rule 30](docs/effects.gif)
+
 ## Proxmox / Debian LXC
 
 For a fresh installation, follow the [Proxmox web UI and container console runbook](deploy/proxmox.md). It includes Node.js installation, simulator checks, optional library migration and the live handoff. The short version follows.

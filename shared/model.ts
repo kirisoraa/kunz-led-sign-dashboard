@@ -4,7 +4,30 @@ export const W = 96,
 export const FPS = 4,
   MAX_FRAMES = 80
 export const kinds = ['Pixels', 'Text', 'Effect', 'Clock'] as const
-export const effects = ['Aurora', 'Plasma', 'Rain', 'Fire', 'Starfield', 'Rainbow'] as const
+export const lifeName = "Conway's Game of Life"
+export const effects = [
+  lifeName,
+  'Kunz bounce',
+  'Synthwave',
+  'Jellyfish',
+  'Meteor shower',
+  'Lava lamp',
+  'Oscilloscope',
+  'Rule 30',
+  'Aurora',
+  'Plasma',
+  'Rain',
+  'Fire',
+  'Starfield',
+  'Rainbow',
+] as const
+export const lifePatterns = ['Random', 'Gliders', 'Pulsars', 'R-pentomino'] as const
+export interface LifeOptions {
+  pattern: (typeof lifePatterns)[number]
+  density: number
+  seed: number
+}
+export const defaultLife: LifeOptions = { pattern: 'Random', density: 32, seed: 42 }
 export const transitions = ['Cut', 'Fade', 'Slide', 'Wipe', 'Dissolve', 'Scatter'] as const
 export const fonts = ['Arcade', 'Silkscreen', 'Grotesk', 'Pixelify'] as const
 export const motions = ['Still', 'Left', 'Right'] as const
@@ -37,6 +60,7 @@ export interface Clip {
   color: string
   speed: number
   effect: (typeof effects)[number]
+  life?: LifeOptions
   seconds: boolean
 }
 export function newClip(kind: Kind): Clip {
@@ -44,7 +68,7 @@ export function newClip(kind: Kind): Clip {
     id: '',
     rev: '',
     kind,
-    name: `New ${kind.toLowerCase()}`,
+    name: kind === 'Effect' ? lifeName : `New ${kind.toLowerCase()}`,
     author: '',
     duration: 8,
     transition: 'Cut',
@@ -58,7 +82,7 @@ export function newClip(kind: Kind): Clip {
     motion: 'Still',
     color: '#ff4dd6',
     speed: 1,
-    effect: 'Aurora',
+    effect: kind === 'Effect' ? lifeName : 'Aurora',
     seconds: false,
   }
 }

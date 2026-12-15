@@ -40,7 +40,7 @@
     ['Pixels', 'Pixel art', 'Draw a picture or animate multiple frames', Grid3x3],
     ['Text', 'Text', 'Static or scrolling, English and Hebrew', Type],
     ['Import', 'Image or GIF', 'Convert artwork to 96 × 16 pixels', Image],
-    ['Effect', 'Effect', 'Aurora, rain, fire and more', Sparkles],
+    ['Effect', 'Effect', 'Game of Life, synthwave, jellyfish and more', Sparkles],
     ['Clock', 'Clock', 'Local time with animated equalizer', Clock3],
   ] as const
   const shortcuts = [

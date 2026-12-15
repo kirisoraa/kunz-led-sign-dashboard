@@ -11,8 +11,9 @@
     MoveRight,
     ArrowUpRight,
   } from '@lucide/svelte'
-  import { onDestroy } from 'svelte'
-  import { effects, fonts, motions, transitions, type Clip, type Frame } from '../shared/model.ts'
+  import { onDestroy, onMount } from 'svelte'
+  import { FPS, lifeName, fonts, motions, transitions, type Clip, type Frame } from '../shared/model.ts'
+  import Effects from './Effects.svelte'
   import { render, type Raster } from '../shared/render.ts'
   import { getRaster } from './api'
   import Matrix from './Matrix.svelte'
@@ -71,6 +72,9 @@
       250,
     )
   }
+  onMount(() => {
+    if (draft.kind === 'Effect' && !matchMedia('(prefers-reduced-motion: reduce)').matches) toggle()
+  })
   onDestroy(() => {
     clearTimeout(debounce)
     stop()
@@ -79,6 +83,10 @@
     undo = [...undo.slice(-149), draft]
     redo = []
     draft = { ...draft, ...patch }
+    if (playing && (patch.life || patch.effect)) {
+      stop()
+      toggle()
+    }
   }
   function back() {
     if (undo.length) {
@@ -194,88 +202,86 @@
         />
       {:else}
         <div class="row kindline">
-          <span class="micro">{draft.kind} preview</span>
+          <span class="micro">{draft.kind === 'Effect' ? draft.effect : `${draft.kind} preview`}</span>
+          {#if draft.kind === 'Effect' && (draft.effect === lifeName || draft.effect === 'Rule 30')}
+            <span class="micro">Gen {Math.floor(seconds * draft.speed * FPS)}</span>
+          {/if}
           <div class="grow"></div>
           <span class="micro">Private draft</span>
         </div>
         {#if preview}<Matrix frame={preview} mode="led" label="Private draft preview" />{/if}
-        <div class="fields">
-          {#if draft.kind === 'Text'}
-            <label class="wide">
-              Message<input
-                dir="auto"
-                maxlength="160"
-                value={draft.text}
-                on:input={(e) => update({ text: e.currentTarget.value })}
-              />
-            </label>
+        {#if draft.kind === 'Effect'}
+          <Effects clip={draft} {update} />
+        {:else}
+          <div class="fields">
+            {#if draft.kind === 'Text'}
+              <label class="wide">
+                Message<input
+                  dir="auto"
+                  maxlength="160"
+                  value={draft.text}
+                  on:input={(e) => update({ text: e.currentTarget.value })}
+                />
+              </label>
+              <label>
+                Font<select
+                  value={draft.font}
+                  on:change={(e) => update({ font: e.currentTarget.value as Clip['font'] })}
+                >
+                  {#each fonts as value}<option>{value}</option>{/each}
+                </select>
+              </label>
+              <label>
+                Size (px)<input
+                  type="number"
+                  min="7"
+                  max="16"
+                  value={draft.size}
+                  on:change={(e) => update({ size: Math.round(numeric(e, 7, 16)) })}
+                />
+              </label>
+              <label>
+                Scroll<select
+                  value={draft.motion}
+                  on:change={(e) => update({ motion: e.currentTarget.value as Clip['motion'] })}
+                >
+                  {#each motions as value}<option>{value}</option>{/each}
+                </select>
+              </label>
+            {:else}
+              <label class="check">
+                <input
+                  type="checkbox"
+                  checked={draft.seconds}
+                  on:change={(e) => update({ seconds: e.currentTarget.checked })}
+                /> Show seconds
+              </label>
+              <span class="hint">Uses the server’s local time.</span>
+            {/if}
             <label>
-              Font<select
-                value={draft.font}
-                on:change={(e) => update({ font: e.currentTarget.value as Clip['font'] })}
-              >
-                {#each fonts as value}<option>{value}</option>{/each}
-              </select>
-            </label>
-            <label>
-              Size (px)<input
-                type="number"
-                min="7"
-                max="16"
-                value={draft.size}
-                on:change={(e) => update({ size: Math.round(numeric(e, 7, 16)) })}
-              />
-            </label>
-            <label>
-              Scroll<select
-                value={draft.motion}
-                on:change={(e) => update({ motion: e.currentTarget.value as Clip['motion'] })}
-              >
-                {#each motions as value}<option>{value}</option>{/each}
-              </select>
-            </label>
-          {:else if draft.kind === 'Effect'}
-            <label>
-              Effect<select
-                value={draft.effect}
-                on:change={(e) => update({ effect: e.currentTarget.value as Clip['effect'] })}
-              >
-                {#each effects as value}<option>{value}</option>{/each}
-              </select>
-            </label>
-          {:else}
-            <label class="check">
-              <input
-                type="checkbox"
-                checked={draft.seconds}
-                on:change={(e) => update({ seconds: e.currentTarget.checked })}
-              /> Show seconds
-            </label>
-            <span class="hint">Uses the server’s local time.</span>
-          {/if}
-          {#if draft.kind !== 'Effect' || ['Plasma', 'Rain', 'Starfield'].includes(draft.effect)}<label>
               Color<input
                 type="color"
                 value={draft.color}
                 on:input={(e) => update({ color: e.currentTarget.value })}
               />
-            </label>{/if}
-          {#if draft.kind === 'Effect' || (draft.kind === 'Text' && draft.motion !== 'Still')}<label>
-              Speed · {draft.speed}×<input
-                type="range"
-                min="0.25"
-                max="4"
-                step="0.25"
-                value={draft.speed}
-                on:input={(e) => update({ speed: e.currentTarget.valueAsNumber })}
-              />
-            </label>{/if}
-          {#if draft.kind === 'Text' && draft.motion === 'Still' && draft.text.length > 16}<span
-              class="hint wide"
-            >
-              Long messages fit best with scrolling enabled.
-            </span>{/if}
-        </div>
+            </label>
+            {#if draft.kind === 'Text' && draft.motion !== 'Still'}<label>
+                Speed · {draft.speed}×<input
+                  type="range"
+                  min="0.25"
+                  max="4"
+                  step="0.25"
+                  value={draft.speed}
+                  on:input={(e) => update({ speed: e.currentTarget.valueAsNumber })}
+                />
+              </label>{/if}
+            {#if draft.kind === 'Text' && draft.motion === 'Still' && draft.text.length > 16}<span
+                class="hint wide"
+              >
+                Long messages fit best with scrolling enabled.
+              </span>{/if}
+          </div>
+        {/if}
       {/if}
     </div>
     <aside>
@@ -428,7 +434,8 @@
     grid-column: 1/-1;
   }
   .kindline {
-    height: 37px;
+    min-height: 37px;
+    flex-wrap: wrap;
   }
   .actions {
     gap: 5px;

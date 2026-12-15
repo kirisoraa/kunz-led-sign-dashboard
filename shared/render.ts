@@ -1,20 +1,29 @@
-import { blank, H, N, W, unpack, type Clip, type Frame } from './model.ts'
+import { blank, lifeName, H, N, W, unpack, type Clip, type Frame } from './model.ts'
 import { glyph } from './art.ts'
-
-export function mix(a: number, b: number, t: number) {
-  let c = 0
-  for (let k = 0; k <= 16; k += 8)
-    c |= Math.round(((a >> k) & 255) * (1 - t) + ((b >> k) & 255) * t) << k
-  return c
-}
-const noise = (n: number) => {
-  const a = Math.sin(n * 198.1 + 1.1) * 32154.289
-  return a - Math.floor(a)
-}
+import { mix, noise } from './color.ts'
+import { automaton } from './automata.ts'
+import { bounce, jellyfish, lava, meteors, scope, synthwave } from './effects.ts'
 const { sin, cos, abs, floor } = Math
 function effect(c: Clip, t: number): Frame {
-  const f = blank(),
-    color = parseInt(c.color.slice(1), 16)
+  const color = parseInt(c.color.slice(1), 16)
+  switch (c.effect) {
+    case lifeName:
+    case 'Rule 30':
+      return automaton(c, t, color)
+    case 'Kunz bounce':
+      return bounce(t, color)
+    case 'Synthwave':
+      return synthwave(t)
+    case 'Jellyfish':
+      return jellyfish(t, color)
+    case 'Meteor shower':
+      return meteors(t, color)
+    case 'Lava lamp':
+      return lava(t, color)
+    case 'Oscilloscope':
+      return scope(t, color)
+  }
+  const f = blank()
   for (let x = 0; x < W; x++)
     for (let y = 0; y < H; y++) {
       const i = y * W + x

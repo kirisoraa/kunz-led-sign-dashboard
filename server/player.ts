@@ -1,6 +1,7 @@
 import { H, W, hex, pack, type Control, type Frame, type Live, type Show } from '../shared/model.ts'
 import { logo } from '../shared/art.ts'
-import { mix, render, transition } from '../shared/render.ts'
+import { render, transition } from '../shared/render.ts'
+import { mix } from '../shared/color.ts'
 import { raster } from './media.ts'
 
 export class Player {

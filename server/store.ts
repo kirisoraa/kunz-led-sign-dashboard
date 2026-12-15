@@ -6,6 +6,7 @@ import {
   effects,
   fonts,
   kinds,
+  lifePatterns,
   MAX_FRAMES,
   motions,
   N,
@@ -49,6 +50,13 @@ export const clipSchema = textFields
     color: z.string().regex(/^#[0-9a-f]{6}$/i),
     speed: z.number().min(0.25).max(4),
     effect: z.enum(effects),
+    life: z
+      .object({
+        pattern: z.enum(lifePatterns),
+        density: z.int().min(10).max(60),
+        seed: z.int().min(0).max(0xffffffff),
+      })
+      .optional(),
     seconds: z.boolean(),
   })
   .refine(

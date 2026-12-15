@@ -20,7 +20,7 @@
       if (version !== v) return
       let t = 0
       timer = window.setInterval(() => {
-        t += 0.25
+        t = (t + 0.25) % clip.duration
         frame = render(clip, t, r)
       }, 250)
     } catch {
