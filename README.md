@@ -52,6 +52,8 @@ Up to 256 library clips, 1–300 seconds each, 80 frames per clip, 250–10,000 
 
 ## Proxmox / Debian LXC
 
+For a fresh installation, follow the [Proxmox web UI and container console runbook](deploy/proxmox.md). It includes Node.js installation, simulator checks, optional library migration and the live handoff. The short version follows.
+
 Use a separate unprivileged container, not the InvenTree container. Start with 1 vCPU, 1 GB RAM and 8 GB disk; allow extra RAM or swap for the frontend build. Enable start at boot, give it a stable LAN address, and ensure it can reach the sign over HTTP. Docker and nesting are not required.
 
 Install Git, CA certificates, tzdata, **Node 24** and npm in the container. Check `node -v` and `command -v node`; the unit assumes `/usr/bin/node`. The distribution’s default Node may be too old. Copy or clone the repo to `/opt/kunz-led`. As root inside the container:
