@@ -26,6 +26,18 @@ This immediately replaces the image on the sign. `BRIGHTNESS` scales hardware RG
 
 **Trusted LAN only.** There are intentionally no accounts, passwords or privileged controls. Everyone with access can edit, play, delete and restore everything. Restrict access to trusted clients using the LXC/network firewall. Do not publish it directly to the internet. If proxying, preserve the original `Host` header and support WebSocket upgrades on `/api/live`.
 
+## Sign hardware and compatibility
+
+The **Kunz door sign** is a 96 × 16 RGB matrix (1,536 pixels) with custom Wi-Fi firmware. Its `/` and `/docs` pages match the pages embedded in [alon-abadi/ledsign at `51dcaff`](https://github.com/alon-abadi/ledsign/tree/51dcaff1175fc5ccc6e09e8ddafb6a0c82697574) byte-for-byte. That firmware [targets the ESP32-S3-DevKitC-1](https://github.com/alon-abadi/ledsign/blob/51dcaff1175fc5ccc6e09e8ddafb6a0c82697574/platformio.ini#L11-L20) and [configures FastLED for WS2811, GRB color order, GPIO 2 and serpentine wiring](https://github.com/alon-abadi/ledsign/blob/51dcaff1175fc5ccc6e09e8ddafb6a0c82697574/src/main.cpp#L8-L20). These are firmware settings, not a verified panel brand or retail model number. The first LED shows Wi-Fi status.
+
+**What works without code changes?** The Kunz installation is tested. Another 96 × 16 sign already running the same firmware should work by setting `SIGN_URL` to its base URL. Other controllers can also work, regardless of LED chipset, if they already implement the same [frame API](https://github.com/alon-abadi/ledsign/blob/51dcaff1175fc5ccc6e09e8ddafb6a0c82697574/src/main.cpp#L599-L662):
+
+- Accept unauthenticated `POST /update` with `Content-Type: application/json`. Each frame is an array of 96 columns, each containing 16 bottom-to-top `rrggbb` strings without `#` (about 14 KB per frame).
+- Support `?mirror=1` to reverse the 96-column axis, or turn off **Mirror sign** if the installation does not need it.
+- Return HTTP success with JSON `{"status":"ok"}` within two seconds. Aim for under 250 ms per update to keep up with 4 FPS. Studio renders text itself, so `/text` is not required.
+
+Matching dimensions or LED chips alone are **not** enough. For example, [stock WLED](https://kno.wled.ge/interfaces/json-api/) uses a different API, and a bare LED panel has no HTTP interface. Both need compatible firmware or an adapter. Other resolutions need a mapping layer or changes to Studio.
+
 ## Using the studio
 
 - **Now playing** is the server’s live output, not a camera or a device readback. Double arrows enlarge it; the chevron collapses it. Playback controls affect everyone. Use **Loop** to switch to shuffle, or the play icon on a thumbnail to jump to that clip.
