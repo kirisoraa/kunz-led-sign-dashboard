@@ -1,103 +1,175 @@
 # Kunz LED Studio
 
-A shared, always-on playlist for the 96 × 16 RGB sign at Kunz. The server plays the loop even when every browser is closed. The workspace is inspired by [kunz.im](https://kunz.im).
+Kunz LED Studio controls a 96 × 16 RGB sign. Use a browser to make clips and set their sequence. The server repeats the sequence after you close the browser.
 
-![Kunz LED Studio playing the mountain logo while editing Space cat](docs/studio.webp)
+[Install on Proxmox](deploy/proxmox.md) · [Update an installation](deploy/proxmox.md#update-the-application) · [Check sign compatibility](#sign-hardware-and-compatibility)
 
-## Run locally
+![The sign preview shows the Kunz logo. The editor shows a different clip.](docs/studio.webp)
 
-Use **Node.js 24 LTS** and npm. The server runs the TypeScript sources directly (minimum Node 22.18). Run commands from the repository root.
+## Start the simulator
 
-```sh
-npm ci
-npm run build
-npm start
-```
+Use Node.js 24 LTS and npm. The minimum Node.js version is 22.18.
 
-Open **http://127.0.0.1:3000**. This starts a simulator with five editable clips and a SQLite database in `./data`. No sign traffic is sent unless `SIGN_URL` is set. Fonts and the built UI are served locally.
+1. Open a terminal in the repository directory.
+2. If `SIGN_URL` has a value, run `unset SIGN_URL`.
+3. Run these commands:
 
-To run on the door, stop the simulator and start **one** playback server:
+   ```sh
+   npm ci
+   npm run build
+   npm start
+   ```
 
-```sh
-HOST=0.0.0.0 TZ=Asia/Jerusalem SIGN_URL=http://10.5.40.63 BRIGHTNESS=0.25 npm start
-```
+4. Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
+5. Check that the header shows **Simulator**.
 
-This immediately replaces the image on the sign. `BRIGHTNESS` scales hardware RGB values, not the preview (0 exclusive to 1 inclusive). The sign normally holds the last image after shutdown. Running a second controller or using the sign’s own dashboard can temporarily overwrite the display.
+The simulator does not send data to the sign. On the first start, the server creates `data/kunz.sqlite` with five example clips.
 
-**Trusted LAN only.** There are intentionally no accounts, passwords or privileged controls. Everyone with access can edit, play, delete and restore everything. Restrict access to trusted clients using the LXC/network firewall. Do not publish it directly to the internet. If proxying, preserve the original `Host` header and support WebSocket upgrades on `/api/live`.
+## Connect to the sign
+
+**CAUTION:** Use only one server to control the sign. Two servers can overwrite each other’s frames.
+
+1. Stop the simulator with `Ctrl+C`.
+2. Stop any other server that controls this sign.
+3. Start the server with the address of the sign. For example:
+
+   ```sh
+   SIGN_URL=http://10.5.40.63 BRIGHTNESS=0.25 npm start
+   ```
+
+4. Check that the header shows **Sign online**.
+5. Check the image on the physical sign.
+6. If the text reads backwards, select **Mirror sign**.
+
+**Now playing** shows the frame that the server generates. The sign does not send an image back to the server. The sign can show the last frame after the server stops.
+
+### Server settings
+
+The server reads these environment variables at startup. The defaults below apply to `npm start`.
+
+| Variable | Default | Function |
+| --- | --- | --- |
+| `SIGN_URL` | Not set | Use the base URL of the sign. Omit `/update`. |
+| `BRIGHTNESS` | `0.25` | Set the RGB scale factor for the sign. Range: `0 < BRIGHTNESS ≤ 1`. |
+| `HOST` | `127.0.0.1` | Select the network address for the dashboard. |
+| `PORT` | `3000` | Select the TCP port for the dashboard. |
+| `DATA_DIR` | `./data` | Set the directory for the SQLite database. |
+| `TZ` | System time zone | Set the time zone for the clock. Example: `Asia/Jerusalem`. |
+
+**CAUTION:** The dashboard has no access controls. Anyone with access can change or delete all clips.
+
+Restrict access to trusted devices on the local network. Do not expose the dashboard to the internet. If you use a reverse proxy, preserve the `Host` header. Enable WebSocket connections on `/api/live`.
+
+## Use the dashboard
+
+### Add a clip
+
+1. Select **Add clip**.
+2. Select **Pixel art**, **Text**, **Image or GIF**, **Effect**, or **Clock**.
+3. Make the clip in the editor.
+4. Set the name and duration.
+5. Check the clip in your browser. If necessary, select **Preview**.
+6. Select **Save to loop**.
+
+The server adds the clip to the library and the end of the timeline. Other users can now see and change the clip.
+
+### Change a clip
+
+Select a clip on the timeline. Playback continues while you work. Only your browser tab has the draft. If you close the tab before you save, you lose the changes.
+
+Select **Save clip** to replace the saved version. If another user changed the clip, select **Save as new** to keep both versions. Select **Overwrite** only if you intend to replace the other version.
+
+### Control playback
+
+These actions affect all users immediately.
+
+| Task | Action |
+| --- | --- |
+| Play a clip now | Select the play button on its thumbnail. |
+| Change the order | Drag a clip or use the arrows in **Clip settings**. |
+| Change the duration | Drag the right edge of a clip. |
+| Play clips in random order | Select **Loop**. Select **Shuffle** to return to the timeline order. |
+| Remove a clip from the timeline | Select the scissors in **Clip settings**. The clip stays in the library. |
+| Reverse the image from left to right | Select **Mirror sign**. The preview and saved clips do not change. |
+
+The server shows the Kunz logo if the timeline is empty. A transition starts when the next clip starts. It cannot take more than half the duration of that clip.
+
+### Use the library and history
+
+- In **Library**, search by clip name or creator. Use the type filter to limit the results.
+- Select **Add to timeline** to use a saved clip. Each clip can occur only once on the timeline.
+- Select **Remix** in the library to edit a copy. The copy button in the editor saves a new clip immediately.
+- To restore a previous version, select **History**. Select a snapshot. Then select **Restore snapshot**.
+
+The server keeps the last 30 snapshots. When you restore a snapshot, you replace the library, timeline and shuffle setting for all users. The server records the change as a new snapshot. It keeps the current **Mirror sign** setting.
+
+### Edit pixels and frames
+
+| Task | Control |
+| --- | --- |
+| Erase a pixel | Right mouse button |
+| Select a color from the image | `Alt` + click |
+| Change the zoom | `Ctrl` or `Cmd` + mouse wheel, or pinch on a touchscreen |
+| Move the enlarged image | Hold `Space` and drag. |
+| Copy part of a frame | Select an area. Copy it. Select the destination. Paste the copy. |
+| Show the previous frame under the current frame | Select **Onion skin**. |
+| Show all shortcuts | Select the keyboard button in the header. |
+
+Set **Frame (ms)** for each frame. Select **Loop** to repeat the sequence. Select **Ping-pong** to play the sequence in both directions.
+
+### Use an effect
+
+Select **Add clip** and then **Effect**. Select one of the 14 thumbnails. Adjust the speed and, if available, the color.
+
+**Conway’s Game of Life** has four starting patterns: Random, Gliders, Pulsars and R-pentomino. For **Random**, set the initial density. Select **New seed** to generate a different pattern. Each replay starts with the same saved pattern.
+
+At 1× speed, the board advances four generations per second. Cells that cross an edge enter at the opposite edge. New cells are bright. Older cells change to blue.
+
+**Rule 30** adds each generation to the bottom row. The other rows move up.
+
+![Eight effects at four frames per second](docs/effects.gif)
 
 ## Sign hardware and compatibility
 
-The **Kunz door sign** is a 96 × 16 RGB matrix (1,536 pixels) with custom Wi-Fi firmware. Its `/` and `/docs` pages match the pages embedded in [alon-abadi/ledsign at `51dcaff`](https://github.com/alon-abadi/ledsign/tree/51dcaff1175fc5ccc6e09e8ddafb6a0c82697574) byte-for-byte. That firmware [targets the ESP32-S3-DevKitC-1](https://github.com/alon-abadi/ledsign/blob/51dcaff1175fc5ccc6e09e8ddafb6a0c82697574/platformio.ini#L11-L20) and [configures FastLED for WS2811, GRB color order, GPIO 2 and serpentine wiring](https://github.com/alon-abadi/ledsign/blob/51dcaff1175fc5ccc6e09e8ddafb6a0c82697574/src/main.cpp#L8-L20). These are firmware settings, not a verified panel brand or retail model number. The first LED shows Wi-Fi status.
+The door sign has 1,536 RGB pixels. The first LED shows the Wi-Fi connection status. The panel manufacturer and model number are unknown.
 
-**What works without code changes?** The Kunz installation is tested. Another 96 × 16 sign already running the same firmware should work by setting `SIGN_URL` to its base URL. Other controllers can also work, regardless of LED chipset, if they already implement the same [frame API](https://github.com/alon-abadi/ledsign/blob/51dcaff1175fc5ccc6e09e8ddafb6a0c82697574/src/main.cpp#L599-L662):
+The dashboard and API pages on the sign match firmware revision `51dcaff`. This revision specifies the following settings:
 
-- Accept unauthenticated `POST /update` with `Content-Type: application/json`. Each frame is an array of 96 columns, each containing 16 bottom-to-top `rrggbb` strings without `#` (about 14 KB per frame).
-- Support `?mirror=1` to reverse the 96-column axis, or turn off **Mirror sign** if the installation does not need it.
-- Return HTTP success with JSON `{"status":"ok"}` within two seconds. Aim for under 250 ms per update to keep up with 4 FPS. Studio renders text itself, so `/text` is not required.
+| Parameter | Value |
+| --- | --- |
+| Target board | ESP32-S3-DevKitC-1 |
+| FastLED driver | WS2811 |
+| Data pin | GPIO 2 |
+| Color order | GRB |
+| Wiring | Serpentine. The LED chain changes direction at the end of each row. |
 
-Matching dimensions or LED chips alone are **not** enough. For example, [stock WLED](https://kno.wled.ge/interfaces/json-api/) uses a different API, and a bare LED panel has no HTTP interface. Both need compatible firmware or an adapter. Other resolutions need a mapping layer or changes to Studio.
+For a second sign with the same firmware and dimensions, change `SIGN_URL` to the new address. For a different controller, check its API against these requirements:
 
-## Using the studio
+| Item | Requirement |
+| --- | --- |
+| Request | Accept `POST /update` without authentication. Use `Content-Type: application/json`. |
+| Frame | Accept 96 arrays of 16 pixels each. Each array describes one column from bottom to top. |
+| Pixel | Accept six hexadecimal digits in RGB order, for example `"ff8000"`. Do not include `#`. |
+| Mirror | Reverse the column order for `?mirror=1`. If the controller does not support this option, switch off **Mirror sign**. |
+| Response | Return an HTTP 2xx status and `{"status":"ok"}` within two seconds. |
+| Speed | For four frames per second, complete each update in less than 250 ms. |
 
-- **Now playing** is the server’s live output, not a camera or a device readback. Double arrows enlarge it; the chevron collapses it. Playback controls affect everyone. Use **Loop** to switch to shuffle, or the play icon on a thumbnail to jump to that clip.
-- **Mirror sign** beside Now playing flips the physical output left to right using the sign’s `?mirror=1` option. It defaults to on, applies even while paused, and persists independently of playlist history. The preview, editor and saved artwork stay unflipped.
-- **Timeline:** select a clip to edit without interrupting playback. Drag clips to reorder or drag a right edge to resize. Arrow controls and the duration field offer alternatives. Ordering, resizing on the timeline and playback actions are shared immediately. Transitions belong to the incoming clip and run for at most half its duration.
-- **Add clip:** draw pixel art, import a still or animated GIF, write English or Hebrew text, choose an effect, or add a server-local clock. Preview is private. Save adds a new clip to both the library and loop. Editing an existing clip updates it in place. Unsaved drafts only live in that tab. If someone else changes your clip, save as new or explicitly overwrite.
-- **Pixels:** right-click to erase, Alt-click to sample, Ctrl/Cmd + wheel to zoom, Space + drag to pan. Pinch to zoom on touchscreens. Select a region, copy, then select a destination and paste. The layers icon ghosts the previous frame. Set frame times individually, duplicate, reorder and choose loop or ping-pong. See the keyboard icon for shortcuts.
-- **Library:** search by creator or name, filter by type and hover for playback. Scissors remove a clip from the timeline without deleting it. A clip can appear once per timeline; remix for a separate copy. The editor’s copy action saves a remix immediately. Empty timelines play the built-in Kunz logo.
-- **History:** restore one of the last 30 complete saved states. This changes the library, timeline and shuffle setting for everyone. A restore is itself a new save. Playback position and pause are not persisted.
+The server draws text before it sends the frame. The controller does not need a `/text` endpoint. A different API or resolution requires an adapter or a change to the software.
 
-Up to 256 library clips, 1–300 seconds each, 80 frames per clip, 250–10,000 ms per frame. Imports accept JPEG, PNG, WebP stills and GIFs up to 8 MiB (GIF: 16 megapixels across all frames). Images are converted in the browser. Fast GIF frames are lengthened to 250 ms. Text previews use the server’s local fonts, including a Hebrew fallback; scroll long messages so they remain legible.
+## Development and tests
 
-## Procedural effects
+Run `npm run dev` in one terminal. Run `npm run ui` in a second terminal. Open the URL that Vite shows.
 
-Choose **Add clip → Effect** to try the 14 effects. The picker shows rendered thumbnails. The large preview plays locally unless you prefer reduced motion. Adjust speed and, where available, color. Nothing changes on the door until you save.
-
-**Conway’s Game of Life** runs on a wrapping 96 × 16 board. Choose Random, Gliders, Pulsars or R-pentomino. On Random, adjust the starting density or press **New seed** until you like the pattern. Newly born cells are bright and survivors shift toward blue. At 1×, the simulation advances four generations per second. Saved clips restart from the same board on every loop, even if the controller skips a frame.
-
-**Rule 30** draws each new generation along the bottom and scrolls the last 16 rows upward. The gallery below shows eight effects rendered by the same code as the sign, at 4 FPS. Aurora, Plasma, Rain, Fire, Starfield and Rainbow are also available.
-
-![Animated previews of Game of Life, Kunz bounce, Synthwave, Jellyfish, Meteor shower, Lava lamp, Oscilloscope and Rule 30](docs/effects.gif)
-
-## Proxmox / Debian LXC
-
-For a fresh installation, follow the [Proxmox web UI and container console runbook](deploy/proxmox.md). It includes Node.js installation, simulator checks, optional library migration and the live handoff. The short version follows.
-
-Use a separate unprivileged container, not the InvenTree container. Start with 1 vCPU, 1 GB RAM and 8 GB disk; allow extra RAM or swap for the frontend build. Enable start at boot, give it a stable LAN address, and ensure it can reach the sign over HTTP. Docker and nesting are not required.
-
-Install Git, CA certificates, tzdata, **Node 24** and npm in the container. Check `node -v` and `command -v node`; the unit assumes `/usr/bin/node`. The distribution’s default Node may be too old. Copy or clone the repo to `/opt/kunz-led`. As root inside the container:
+Run these checks from the repository directory:
 
 ```sh
-cd /opt/kunz-led
-useradd --system --user-group --home-dir /var/lib/kunz-led --shell /usr/sbin/nologin kunz-led
-npm ci
+npm run check
+npm test
 npm run build
-npm prune --omit=dev
-install -m 0644 deploy/kunz-led.service /etc/systemd/system/kunz-led.service
-install -m 0640 deploy/kunz-led.env.example /etc/kunz-led.env
-systemctl daemon-reload
-systemctl enable --now kunz-led
-journalctl -u kunz-led -n 30 --no-pager
+npx playwright install chromium
+npm run test:browser
 ```
 
-Visit `http://<container-ip>:3000` and verify **Simulator** first. Edit `/etc/kunz-led.env`, uncomment `SIGN_URL`, then `systemctl restart kunz-led`. Expect **Sign online** after a successful frame. To disconnect, comment the line and restart. `PORT`, `HOST`, `BRIGHTNESS`, `TZ` and `SIGN_URL` are read at startup. `DATA_DIR` defaults to `data/` and is set to `/var/lib/kunz-led` by the service.
+If Chromium is already available, set `CHROMIUM_PATH` to its executable instead of installing it. The browser tests use two clients and a temporary simulator. The test for simultaneous edits expects an HTTP `409` response.
 
-For a consistent backup, stop the service, copy **all** of `/var/lib/kunz-led`, and restart. For updates, stop the unit, update the checkout, rerun `npm ci && npm run build && npm prune --omit=dev`, and restart. Keep the data directory owned by `kunz-led`.
-
-## Development and checks
-
-```sh
-npm run dev          # API + player, localhost:3000
-npm run ui           # second terminal: Vite with /api and WebSocket proxy
-npm run check        # Svelte and TypeScript
-npm test             # scheduler, driver, drawing, storage and rendering
-npm run build
-npx playwright install chromium  # or point CHROMIUM_PATH at an existing Chromium
-npm run test:browser # two clients on a disposable simulator, including an intentional 409 conflict
-```
-
-- `src/`: Svelte workspace, Canvas previews, local editing and GIF compositing.
-- `shared/`: clip model, original pixel artwork, frame timing, transitions and procedural renderer. RGB is row-major, packed as six hex characters per pixel for storage.
-- `server/`: Fastify HTTP and WebSocket server, SQLite snapshots referencing immutable clip versions, text rasterizer and 4 Hz playback. Only one hardware request can be in flight. Unchanged frames are refreshed every five seconds; failed writes back off and retry. The driver converts to 96 columns of 16 bottom-first RGB strings for `POST /update`. Firmware reserves one LED for connectivity.
-- `docs/studio.webp`: screenshot of the built simulator with the bundled example clips, not a photo of the physical sign.
+See [application behavior and limits](PRODUCT.md) and [interface specifications](DESIGN.md).

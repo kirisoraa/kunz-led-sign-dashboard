@@ -1,20 +1,42 @@
-# Install Kunz LED Studio in Proxmox VE
+# Kunz LED Studio on Proxmox VE
 
-For a **new, dedicated, unprivileged Debian 13 LXC** using the Proxmox web UI and the container’s console. The app runs as a systemd service, not Docker. The server drives the sign even when nobody has the dashboard open.
+Use this procedure to install the server in a new Debian 13 LXC container. For an existing installation, see [Update the application](#update-the-application).
 
-**Scope:** Only create and configure the new `kunz-led` guest. Do not modify an existing guest, run installation commands on the Proxmox host, change host networking or firewall policy, or expose the app publicly. Everyone who can reach the app can edit or delete everything. Have the operator handle logins, passwords and MFA directly. Stop on unexpected errors or ambiguous choices and report what happened. Do not delete or recreate an existing guest to retry.
+**CAUTION:** Run the shell commands in the container. Do not run them on the Proxmox host.
 
-## 1. Confirm the plan and create the guest
+## Create the container
 
-1. In the Proxmox web UI, check the available node, storage and unused CT ID. Confirm with the operator which **trusted LAN bridge/VLAN** and IP configuration to use. The guest needs access to the sign at `10.5.40.63:80`, DNS, Debian packages, NodeSource, GitHub and npm. Never assign the sign's IP to the guest. Do not guess the subnet, gateway or an unused address. If a suitable guest already exists, stop and ask.
-2. Select a storage supporting **Container template** → **CT Templates → Templates** and download the official Debian 13 standard template if needed.
-3. Select **Create CT**. Use hostname `kunz-led`, the unused ID, **Unprivileged** on, nesting off. Have the operator enter the login password or configure their SSH key. Choose the Debian template and approved root disk storage. Allocate **8 GiB disk, 1 CPU core, 2 GiB RAM for the build, 512 MiB swap**. After verifying playback, 1 GiB RAM is normally sufficient.
-4. Use the confirmed bridge, VLAN and reserved DHCP or approved static address. Keep existing security policy. Ensure only trusted clients can reach TCP 3000, including via IPv6 if applicable. If this cannot be confirmed, stop before starting the application. Review the summary and confirm with the operator before creating the CT.
-5. Enable **Options → Start at boot** for this guest. Start it, select **kunz-led → Console**, and have the operator log in as root. Use the container console, not the node’s Shell. If pasting does not work, ask the operator to paste the commands there.
+1. Select the node and storage in Proxmox VE.
+2. Download the Debian 13 standard template from **CT Templates** if necessary.
+3. Select **Create CT**.
+4. Enter the settings in the table.
+5. Set a root password or add an SSH public key.
+6. Check the configuration before you create the container.
+7. Enable **Options → Start at boot**.
+8. Start the container.
+9. Open **kunz-led → Console**.
+10. Log in as `root`.
 
-## 2. Verify the target before installing
+| Setting | Value |
+| --- | --- |
+| CT ID | An unused ID |
+| Hostname | `kunz-led` |
+| Template | Debian 13 standard |
+| Unprivileged container | Yes |
+| Nesting | No |
+| CPU | 1 core |
+| RAM | 2 GiB for the build. After the build, 1 GiB is usually sufficient. |
+| Swap | 512 MiB |
+| Disk | 8 GiB |
+| Network | A static address or DHCP reservation on the trusted LAN |
 
-Run each block separately, checking the result before continuing. All shell commands below belong **inside the new CT**.
+The container needs DNS and access to Debian, NodeSource, GitHub and npm. It must also reach the sign on TCP port 80. The example sign address is `10.5.40.63`. Do not assign this address to the container.
+
+**CAUTION:** The dashboard has no authentication. Restrict TCP port 3000 to trusted clients on IPv4 and IPv6.
+
+## Check the container
+
+Run each command in sequence. If a command fails, correct the problem before you continue.
 
 ```sh
 hostname -s
@@ -24,104 +46,242 @@ ip -br address
 ip route
 ```
 
-Expect `kunz-led`, `lxc`, Debian 13 and the intended LAN address. If any differ, stop. Record the CT ID and IP.
+Check for `kunz-led`, `lxc`, Debian 13 and the correct IP address. Record the container ID and IP address.
 
-## 3. Install Node.js 24 and the app
+## Install Node.js 24
 
-This uses the signed NodeSource Node 24 APT repository. If external APT repositories are not approved, ask for the site's supported Node 24 installation method. The bundled unit needs `/usr/bin/node`.
+1. Install the required packages:
 
-```sh
-apt-get update && apt-get install -y ca-certificates curl gnupg git tzdata
-curl -fsS --max-time 8 http://10.5.40.63/docs | grep -F 'POST /update'
-```
+   ```sh
+   apt-get update
+   apt-get install -y ca-certificates curl gnupg git tzdata
+   ```
 
-The last command is a **read-only** sign check. Expect `POST /update`. If absent, check routing with the operator, without changing the sign or other guests.
+2. Check the connection to the sign:
 
-```sh
-install -d -m 0755 /etc/apt/keyrings
-curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key -o /tmp/nodesource.asc
-gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg /tmp/nodesource.asc
-chmod 0644 /etc/apt/keyrings/nodesource.gpg
-echo 'deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_24.x nodistro main' > /etc/apt/sources.list.d/nodesource.list
-apt-get update && apt-get install -y nodejs
-/usr/bin/node -v
-npm -v
-```
+   ```sh
+   curl -fsS --max-time 8 http://10.5.40.63/docs | grep -F 'POST /update'
+   ```
 
-Expect `v24.x` and a working npm. Build from the public repository as a non-root user. No GitHub token is needed. If the user, checkout or configuration already exists, stop rather than overwrite it.
+   The output must include `POST /update`. This check does not change the display.
 
-```sh
-useradd --system --user-group --home-dir /var/lib/kunz-led --create-home --shell /usr/sbin/nologin kunz-led
-install -d -o kunz-led -g kunz-led /opt/kunz-led
-cd /opt
-runuser -u kunz-led -- git clone --branch main --single-branch https://github.com/kirisoraa/kunz-led-sign-dashboard.git /opt/kunz-led
-cd /opt/kunz-led
-runuser -u kunz-led -- git rev-parse --short HEAD
-runuser -u kunz-led -- npm ci
-runuser -u kunz-led -- npm run check
-runuser -u kunz-led -- npm test
-runuser -u kunz-led -- npm run build
-runuser -u kunz-led -- npm prune --omit=dev
-```
+3. Add the NodeSource repository if your site permits external APT repositories:
 
-Expect no check errors, passing tests and `dist/index.html`. Record the commit. Leave the checkout and built files in place. The server runs the TypeScript files directly. Keep the service account's writable data separate from the installed code.
+   ```sh
+   install -d -m 0755 /etc/apt/keyrings
+   curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key -o /tmp/nodesource.asc
+   gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg /tmp/nodesource.asc
+   chmod 0644 /etc/apt/keyrings/nodesource.gpg
+   echo 'deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_24.x nodistro main' > /etc/apt/sources.list.d/nodesource.list
+   apt-get update
+   apt-get install -y nodejs
+   ```
 
-```sh
-cd /opt/kunz-led
-chown -R root:root /opt/kunz-led
-install -m 0644 deploy/kunz-led.service /etc/systemd/system/kunz-led.service
-install -m 0640 deploy/kunz-led.env.example /etc/kunz-led.env
-systemctl daemon-reload
-```
+   Otherwise, use the approved method at your site to install Node.js 24 and npm.
 
-## 4. Start in simulator mode
+4. Check the installation:
 
-**Leave `SIGN_URL` commented out.** The supplied environment listens on the LAN on port 3000, uses `Asia/Jerusalem` and sets output intensity to 25%.
+   ```sh
+   /usr/bin/node -v
+   npm -v
+   ```
 
-```sh
-systemctl enable --now kunz-led
-systemctl is-enabled kunz-led
-systemctl is-active kunz-led
-journalctl -u kunz-led -n 20 --no-pager
-curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:3000/api/state | node -p 'const s=JSON.parse(require("fs").readFileSync(0)); ({clips:s.order.length,mirror:s.mirror})'
-```
+   The service uses `/usr/bin/node`. Check that the version starts with `v24.`.
 
-Expect `enabled`, `active`, a simulator log entry and, on a fresh database, five queued clips and `mirror: true`. Open `http://<CT-IP>:3000` in Chrome using the actual address. Verify the **Simulator** label, live preview and advancing playhead. If the browser cannot reach it, report the failed check; do not disable firewalls or create a public tunnel.
+## Install the application
 
-**Pause for the operator here.** Report the CT ID, IP, dashboard URL, commit and test results. Ask whether to migrate the existing laptop library or start with the five starter clips. The Git checkout does not include the laptop’s database. Do not enable live mode until the operator explicitly confirms that the old playback process has stopped. Closing a browser tab does not stop it.
+Do not overwrite an existing account, installation or configuration file.
 
-## 5. Optional: transfer existing work
+1. Create the service account and the application directory:
 
-If the operator wants the old library, stop the guest service with `systemctl stop kunz-led`. Have the operator stop the laptop playback server and transfer a consistent backup of the laptop project's `data/` directory to the guest using an approved private transfer method. Never put the database in Git or a public file share. Back up the guest’s `/var/lib/kunz-led` first and replace `kunz.sqlite` and any matching `-wal`/`-shm` files **as a set**, not mixed with the guest database. Do not overwrite unrelated files. If file transfer isn't available in the browser, wait for the operator to handle it.
+   ```sh
+   useradd --system --user-group --home-dir /var/lib/kunz-led --create-home --shell /usr/sbin/nologin kunz-led
+   install -d -o kunz-led -g kunz-led /opt/kunz-led
+   ```
 
-```sh
-chown kunz-led:kunz-led /var/lib/kunz-led/kunz.sqlite*
-systemctl start kunz-led
-```
+2. Get the source files:
 
-Verify the expected clips in simulator mode. Keep the old copy until the operator has verified the sign.
+   ```sh
+   cd /opt
+   runuser -u kunz-led -- git clone --branch main --single-branch https://github.com/kirisoraa/kunz-led-sign-dashboard.git /opt/kunz-led
+   cd /opt/kunz-led
+   runuser -u kunz-led -- git rev-parse --short HEAD
+   ```
 
-## 6. Switch the door to the new server
+3. Install the dependencies and run the tests:
 
-Only after explicit approval and confirmation that the previous controller has stopped, use the console editor to uncomment `SIGN_URL=http://10.5.40.63` in `/etc/kunz-led.env`, or use the exact replacement below on the supplied template. **This will change the physical sign.**
+   ```sh
+   runuser -u kunz-led -- npm ci
+   runuser -u kunz-led -- npm run check
+   runuser -u kunz-led -- npm test
+   ```
 
-```sh
-grep -Fx '# SIGN_URL=http://10.5.40.63' /etc/kunz-led.env
-cp -p /etc/kunz-led.env /etc/kunz-led.env.simulator
-perl -pi -e 's/^# SIGN_URL=/SIGN_URL=/' /etc/kunz-led.env
-grep -Fx 'SIGN_URL=http://10.5.40.63' /etc/kunz-led.env
-systemctl restart kunz-led
-systemctl is-active kunz-led
-journalctl -u kunz-led -n 20 --no-pager
-```
+4. If the tests pass, build the application:
 
-Refresh the dashboard. Verify **Sign online**, **Mirror sign** enabled and advancing playback. Ask the operator to confirm the door image is readable. Do not claim physical verification from the API status alone. Report the URL, CT ID, service name, database path and any outstanding issues.
+   ```sh
+   runuser -u kunz-led -- npm run build
+   test -f dist/index.html
+   runuser -u kunz-led -- npm prune --omit=dev
+   ```
 
-**Rollback if the handoff fails:** restore simulator mode before allowing the old server to resume. Do not delete the CT or its database.
+5. Install the service and its configuration file:
+
+   ```sh
+   chown -R root:root /opt/kunz-led
+   install -m 0644 deploy/kunz-led.service /etc/systemd/system/kunz-led.service
+   install -m 0640 deploy/kunz-led.env.example /etc/kunz-led.env
+   systemctl daemon-reload
+   ```
+
+The service reads the application from `/opt/kunz-led`. It writes the database to `/var/lib/kunz-led`. Keep the TypeScript source files in the application directory.
+
+## Test the simulator
+
+1. Keep the `#` before `SIGN_URL` in `/etc/kunz-led.env`.
+2. Start the service:
+
+   ```sh
+   systemctl enable --now kunz-led
+   systemctl is-enabled kunz-led
+   systemctl is-active kunz-led
+   ```
+
+3. Check for `enabled` and `active`.
+4. Open `http://<container-IP>:3000` in a browser. Use the IP address of the container.
+5. Check that the header shows **Simulator**.
+6. Check that the line on the timeline moves.
+
+A new database contains five example clips. If the dashboard does not open, see [Fault isolation](#fault-isolation).
+
+## Transfer an existing library
+
+Skip this procedure if you want to use the example clips.
+
+**CAUTION:** Do not mix SQLite files from different databases. A file with the suffix `-wal` can contain recent changes.
+
+1. Stop the old playback server. Closing the browser does not stop the server.
+2. [Back up the new installation](#back-up-the-installation). Keep the new service stopped.
+3. Transfer the old database files to a private directory in the container.
+4. Move the new `kunz.sqlite`, `kunz.sqlite-wal` and `kunz.sqlite-shm` files out of `/var/lib/kunz-led` if present.
+5. Copy the old `kunz.sqlite` and its associated `-wal` and `-shm` files, if present, into `/var/lib/kunz-led`.
+6. Set the file permissions and start the service:
+
+   ```sh
+   chown kunz-led:kunz-led /var/lib/kunz-led/kunz.sqlite*
+   chmod 0600 /var/lib/kunz-led/kunz.sqlite*
+   systemctl start kunz-led
+   ```
+
+7. Check the library, timeline and history in the simulator.
+
+Keep the original database until you have checked the physical sign.
+
+## Connect the sign
+
+**CAUTION:** The next restart changes the physical display. Make sure that no other server controls the sign.
+
+1. Save the simulator configuration:
+
+   ```sh
+   cp -p /etc/kunz-led.env /etc/kunz-led.env.simulator
+   ```
+
+2. Open `/etc/kunz-led.env` in a text editor.
+3. Remove the `#` before `SIGN_URL`. Use the address of the sign, not the container.
+
+   ```ini
+   SIGN_URL=http://10.5.40.63
+   ```
+
+4. Save the file.
+5. Run `systemctl restart kunz-led`.
+6. Reload the dashboard.
+7. Check that the header shows **Sign online**.
+8. Check that the image on the sign is correct. If the text reads backwards, change **Mirror sign**.
+
+To return to the simulator, restore the previous configuration:
 
 ```sh
 cp -p /etc/kunz-led.env.simulator /etc/kunz-led.env
 systemctl restart kunz-led
 ```
 
-Confirm **Simulator** in the browser. The sign may hold the last image until another controller takes over.
+Check for **Simulator** before you start another playback server.
+
+## Back up the installation
+
+1. Stop the service with `systemctl stop kunz-led`.
+2. Copy the data and configuration to a new directory:
+
+   ```sh
+   backup=$(mktemp -d /root/kunz-led-backup.XXXXXXXX) &&
+     cp -a /var/lib/kunz-led /etc/kunz-led.env "$backup/" &&
+     printf 'Backup: %s\n' "$backup"
+   ```
+
+3. Record the backup path.
+4. If you do not plan to transfer data or update the application, run `systemctl start kunz-led`.
+
+## Update the application
+
+Run these commands as `root` in the container console. The update stops playback until the service starts again.
+
+1. Check the application directory:
+
+   ```sh
+   cd /opt/kunz-led
+   git status --short --branch
+   ```
+
+2. Check that the current branch is `main`. If there are local changes, stop.
+3. [Back up the installation](#back-up-the-installation). Keep the service stopped.
+4. Get the update and install all dependencies:
+
+   ```sh
+   git pull --ff-only origin main
+   npm ci --include=dev
+   ```
+
+5. Run the checks:
+
+   ```sh
+   npm run check
+   npm test
+   ```
+
+6. If the checks pass, build the application:
+
+   ```sh
+   npm run build
+   npm prune --omit=dev
+   ```
+
+7. Start the service:
+
+   ```sh
+   systemctl start kunz-led
+   systemctl is-active kunz-led
+   ```
+
+8. Reload the dashboard. Check the library and playback.
+
+Do not replace `/etc/kunz-led.env` with the example file during an update.
+
+## Fault isolation
+
+Check the service log and the local API response:
+
+```sh
+journalctl -u kunz-led -n 30 --no-pager
+curl -fsS http://127.0.0.1:3000/api/state
+```
+
+Use the port from `/etc/kunz-led.env` if it differs from `3000`.
+
+| Symptom | Check |
+| --- | --- |
+| The service does not start. | Check the Node.js version and the permissions on `/var/lib/kunz-led`. |
+| The API responds, but the browser cannot connect. | Check `HOST`, `PORT`, the container address and the firewall rules. |
+| The dashboard shows **Simulator**. | Check `SIGN_URL`. Restart the service after you change the file. |
+| The dashboard shows **Sign offline**. | Check the sign address and repeat the connection test in [Install Node.js 24](#install-nodejs-24). |
+| The sign alternates between different images. | Check for a second playback server. |

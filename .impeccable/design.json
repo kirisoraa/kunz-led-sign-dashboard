@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-15T18:02:00+02:00",
-  "title": "Design System: Kunz LED Studio",
+  "title": "Kunz LED Studio interface",
   "extensions": {
     "colorMeta": {"primary":{"role":"primary","displayName":"Kunz magenta","tonalRamp":["#260e21","#441839","#70205f","#b7319c","#ff4dd6","#ff87e4","#ffc4f3","#ffe7f9"]}},
     "typographyMeta": {"data":{"displayName":"Data","purpose":"Timing, coordinates, identifiers"}},
@@ -17,11 +17,11 @@
     {"name":"Selected tool","kind":"button","description":"Current painting mode","html":"<button class='ds-tool' aria-label='Line'><svg width='17' height='17' viewBox='0 0 17 17'><path d='M3 8h11' stroke='currentColor'/></svg></button>","css":".ds-tool{display:grid;place-items:center;background:#341e33;color:#ff7ade;width:31px;height:31px;border:1px solid #653259;border-radius:3px}.ds-tool:hover{color:white}.ds-tool:focus-visible{outline:2px solid #ff4dd6}.ds-tool:active{border-color:#ff4dd6}"}
   ],
   "narrative": {
-    "northStar":"The shared broadcast desk",
-    "overview":"The interface borrows the boxed K, restrained graphite surfaces and magenta controls from kunz.im. The sign is the brightest object at the workbench. Playback and editing have separate visual identities so visitors can draw without worrying that every stroke is live.",
-    "keyCharacteristics":["A 6:1 output monitor and a square-cell drawing surface.","One horizontal strip for the program and one for a clip’s frames.","Real artwork in every thumbnail."],
-    "rules":[{"name":"The Two Cursors Rule","body":"The moving line marks playback. A stationary outline marks selection.","section":"colors"}],
-    "dos":["Do preserve the 6:1 pixel geometry across breakpoints.","Do keep private preview distinct from shared playback."],
-    "donts":["Don't render editor chrome over the drawing grid.","Don't rely on drag alone for sequence changes."]
+    "northStar":"Playback and selection",
+    "overview":"The monitor shows the server output. The editor shows the local draft. The two images can show different clips.",
+    "keyCharacteristics":["Keep the 6:1 ratio of the sign.","Use separate rows for timeline clips and animation frames.","Show the clip image, name and duration in each timeline entry."],
+    "rules":[{"name":"Playback and selection","body":"A vertical line shows the playback position. A border identifies the clip in the editor.","section":"colors"}],
+    "dos":["Keep the draft in the editor when playback advances.","Provide buttons to move clips and frames."],
+    "donts":["Do not put controls over the pixel grid.","Do not require a drag operation to change the clip order."]
   }
 }

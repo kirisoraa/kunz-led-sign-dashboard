@@ -1,6 +1,6 @@
 ---
 name: Kunz LED Studio
-description: A desktop broadcast desk for the Kunz door display.
+description: Interface specifications for the 96 × 16 LED sign.
 colors:
   primary: '#ff4dd6'
   graphite: '#0a0b0d'
@@ -43,51 +43,51 @@ components:
     rounded: '{rounded.control}'
 ---
 
-# Design System: Kunz LED Studio
+# Kunz LED Studio interface
 
 ## Overview
 
-**Creative North Star: The shared broadcast desk**
+The monitor shows the server output. The editor shows the local draft. The two images can show different clips.
 
-The interface borrows the boxed K, restrained graphite surfaces and magenta controls from kunz.im. The sign is the brightest object at the workbench. Playback and editing have separate visual identities so visitors can draw without worrying that every stroke is live.
-
-**Key Characteristics:**
-- A 6:1 output monitor and a square-cell drawing surface.
-- One horizontal strip for the program and one for a clip’s frames.
-- Real artwork in every thumbnail.
+- Keep the 6:1 ratio of the sign.
+- Use separate rows for timeline clips and animation frames.
+- Show the clip image, name and duration in each timeline entry.
 
 ## Colors
 
-Magenta marks actions and selection. Thin blue-grey lines separate groups. Secondary text carries timing and metadata. Warm yellow indicates unsaved changes or connection issues.
+Use magenta for the primary action, selected tools and keyboard focus. Use yellow for unsaved changes and connection faults. Include a text label for each fault.
 
-**The Two Cursors Rule.** The moving line marks playback. A stationary outline marks selection.
+**Playback and selection:** A vertical line shows the playback position. A border identifies the clip in the editor.
 
 ## Typography
 
-Space Grotesk for headings, fields and actions. JetBrains Mono for measurements, timecodes, compact navigation and the wordmark. Noto Sans Hebrew supports bilingual input. Sign glyphs are independent of the interface type scale.
+| Font | Use |
+| --- | --- |
+| Space Grotesk | Headings, buttons and input fields |
+| JetBrains Mono | Time, dimensions, coordinates and navigation |
+| Noto Sans Hebrew | Hebrew text in the interface |
+
+The sign uses separate fonts. A change to the interface font must not change the sign image.
 
 ## Layout
 
-The workspace takes 94% of the window up to 1420px. The editor places a flexible canvas beside a 255–310px inspector. At 880px and below the inspector moves underneath. At 740px playback controls occupy a separate row. Wide sequences scroll inside their own strips.
+The desktop interface uses 94% of the window width, up to 1,420 pixels. The clip settings panel uses 255 to 310 pixels. The canvas uses the remaining width.
 
-## Elevation & Depth
+| Window width | Layout change |
+| --- | --- |
+| 880 pixels or less | Put the clip settings below the editor. |
+| 740 pixels or less | Put the playback controls on a separate row. |
+| 660 pixels or less | Show navigation icons without the text labels. |
 
-Use ruled bands and tonal changes in the workspace. Reserve offset shadows for dialogs and transient notifications. Only the LED monitor simulates emitted light.
-
-## Shapes
-
-Square frames, straight separators, minimally rounded controls. The circular play/pause button distinguishes playback from editing commands.
+If the timeline or frame row is too wide, scroll that row horizontally. Keep the page width constant.
 
 ## Components
 
-The masthead holds the brand, output status and shared resources. The LED monitor uses inset rounded diodes, while editing uses square pixels and an optional grid. Clip thumbnails combine artwork, name, duration and a drag grip. Active tools use tinted magenta with a border. Focus uses a two-pixel magenta outline; disabled actions recede. Dialogs protect unsaved changes and confirm shared destructive actions.
-
-## Do's and Don'ts
-
-### Do:
-- Do preserve the 6:1 pixel geometry across breakpoints.
-- Do keep private preview distinct from shared playback.
-
-### Don't:
-- Don't render editor chrome over the drawing grid.
-- Don't rely on drag alone for sequence changes.
+- **Header:** Show the connection status and controls for the library, history and keyboard shortcuts.
+- **Monitor:** Use rounded pixels to simulate the LEDs. Do not apply the light effect to the pixel grid.
+- **Editor:** Use square pixels. Let the user switch the grid on or off.
+- **Controls:** Use a circular button for play and pause. Use rectangular buttons for editor commands.
+- **Keyboard focus:** Show a magenta outline two pixels wide.
+- **Dialogs:** Ask for confirmation before you discard a draft, delete a clip or restore a snapshot.
+- **Sequence controls:** Provide buttons to move clips and frames. Do not require a drag operation to change the clip order.
+- **Playback:** Keep the draft in the editor when playback advances. Do not put controls over the pixel grid.

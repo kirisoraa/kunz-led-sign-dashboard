@@ -1,16 +1,31 @@
-# Kunz LED workspace
-Operate · laptop at a shared workbench; touch secondary. Local sign independent of editor.
+# Dashboard checks
 
-## Direction contract
+Use the simulator for these checks. See the [interface specifications](../../DESIGN.md) for dimensions, colors and fonts.
 
-THESIS: A shared broadcast desk with one accurate pixel stage and a filmstrip, no administrative overview.
+## Playback and selection
 
-OWN-WORLD: kunz.im’s boxed K, Space Grotesk and JetBrains Mono, graphite ruled bands, square controls and magenta selection. LED artwork carries the spectrum.
+1. Start playback with two or more clips on the timeline.
+2. Select a clip other than the one on the monitor.
+3. Change the clip in the editor.
+4. Wait for the next clip to start.
+5. Check that the playback line moves to the next clip.
+6. Check that the selection border stays on the clip in the editor.
+7. Check that the editor keeps the changes.
 
-STORY: See the show, pick a clip independently, paint on a private draft, explicitly publish. Recover mistakes via snapshots.
+## Private preview
 
-FIRST VIEWPORT: Compact masthead, 6:1 LED output and transport, full timeline and Add clip, canvas with tool rail and properties. Selection stays put under a moving playhead.
+1. Open the dashboard in a second browser tab.
+2. Select **Preview** in the first tab.
+3. Check that the second tab shows the original clip.
+4. Select **Save clip** in the first tab.
+5. Check that the second tab shows the new version.
 
-FORM: seed: none (pinned), “looping queue of frames (maybe like a video editor interface)” and confirmed preview / timeline / editing layout, “design similar to our website - kunz.im”.
+## Screen size and controls
 
-FINISH: "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
+Repeat these checks at desktop and phone widths:
+
+- Check that the monitor shows all 96 columns and 16 rows.
+- Check that **Add clip** is visible without vertical scrolling.
+- Check that the timeline scrolls independently of the page.
+- Use the arrow buttons to change the clip order.
+- Use the keyboard to select a tool. Check that the focus outline is visible.
